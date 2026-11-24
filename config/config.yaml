@@ -1,0 +1,48 @@
+# Dates are ISO (YYYY-MM-DD).
+
+seed: 3217
+kaggle_handle: sadiqguru/ai-regulation-eu-us
+kaggle_version: 2         # the 13 Oct 2026 snapshot the notebook's numbers come from (version 3 is the 11 Nov refresh)
+data_sha256:              # fingerprints of the raw files; get_raw refuses any file that differs
+  eu_provisions.parquet: 0bd0aa49345fdccca4ef5a0aae0e20a42ed6073c57863ba76c18214ccd0371a2
+  eu_acts.parquet: 8b4c8606a7f733a72592301f9fa1a87d5611f2c27387258e134af6f9dff0feeb
+  eu_act_dates.parquet: f051264217cc0dead84955cbcba7abddca2ed08fa0b39069fd58f1bef5ad5222
+  eu_amendments.parquet: 45a8a7925845ec391aba954c0583987bdb003b41439255dff27941347414d08a
+
+# CELEX numbers
+ai_act: "32024R1689"      # the AI Act
+omnibus: "32026R1744"     # the Digital Omnibus on AI that amends it
+
+# Dates
+snapshot: 2026-10-13      # the dataset's retrieval date: "today" for this knowledge base
+as_of_dates:              # golden as-of dates: early, just before the Omnibus, today
+  - 2025-03-01
+  - 2026-07-01
+  - 2026-10-13            # = snapshot
+timeline_start: 2024-08-01
+timeline_end: 2028-12-31
+classifier_split: 2023-01-01   # train on acts published before, test on acts published from this date
+
+# Question sampling
+n_lookup_per_act: 12      # article-lookup questions sampled per act (all "boilerplate" headings are added on top)
+n_date_per_rule: 4        # as-of questions per application rule and as-of date
+k: 5                      # retrieval depth reported
+
+# Chunking / context
+context_budget_tokens: 4000   # assumption: context the generation step may receive per answer (Stretch S1); vary it in task C3
+passage_cap_words: 400        # chunking rule tested in Section 5: passages longer than this are cut
+tokens_per_word: 1.35         # English legal text, typical BPE tokenisers
+prompt_overhead_tokens: 600
+answer_tokens: 400
+
+# Cost model (assumed; task C3 replaces them with your provider's)
+eur_per_m_input: 2.50
+eur_per_m_output: 10.00
+questions_per_month: 2000     # assumed load: a compliance team of ~15 people
+
+# Plot palette
+palette:
+  series: ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
+  ink: "#0b0b0b"
+  muted: "#898781"
+  grid: "#e1e0d9"

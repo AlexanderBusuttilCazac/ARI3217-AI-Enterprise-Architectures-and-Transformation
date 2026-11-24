@@ -1,0 +1,37 @@
+include:
+  - monitoring/compose.yaml
+
+name: regulation-copilot
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: copilot
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: copilot
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "copilot", "-d", "copilot"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    image: regulation-copilot:0.5
+    ports:
+      - "8888:8888"
+    environment:
+      MODEL_VERSION: "0.5"
+      DATABASE_URL: postgresql://copilot:${DB_PASSWORD}@db:5432/copilot
+    volumes:
+      - ${DATA_PATH}:/data:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
