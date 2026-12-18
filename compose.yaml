@@ -21,17 +21,23 @@ services:
 
   api:
     build: .
-    image: regulation-copilot:${MODEL_VERSION:-dev}
+    image: regulation-copilot:${APP_VERSION:-dev}
     ports:
       - "8888:8888"
     environment:
-      MODEL_VERSION: ${MODEL_VERSION:-dev}
+      APP_VERSION: ${APP_VERSION:-dev}
       DATABASE_URL: postgresql://copilot:${DB_PASSWORD}@db:5432/copilot
-    volumes:
-      - ${DATA_PATH}:/data:ro
+      # Session 06: the API serves whichever version the champion alias names, with the raw files that version
+      #   carries, so the data folder is no longer mounted. Moving the alias and restarting the API is the rollback.
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MODEL_URI: models:/reg_copilot@champion
+      MLFLOW_HTTP_REQUEST_MAX_RETRIES: "0"    # the API retries on its own, every 5 s, and stays alive meanwhile
+      MLFLOW_HTTP_REQUEST_TIMEOUT: "5"
     depends_on:
       db:
         condition: service_healthy
+      mlflow:
+        condition: service_started
 
   mlflow:
     build: ./mlflow

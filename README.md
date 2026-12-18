@@ -30,7 +30,7 @@ On a push to `main`, and only if every check passed, the image that was just bui
 `ghcr.io/alexanderbusuttilcazac/regulation-copilot`, tagged with the version and with `<version>-<commit>`.
 
 To release a new version, change `version` in `pyproject.toml` and push to `main`: the image tag and the
-`MODEL_VERSION` that `/ask` logs with every answer follow it.
+`APP_VERSION` that `/ready` reports follow it. The model's version is separate: it comes from the registry.
 
 ## Tracking and the registry (MLflow)
 
@@ -61,3 +61,27 @@ reg-registry show                  # versions, their gate metric, dataset versio
 reg-registry alias champion 2      # point the champion alias at version 2
 reg-registry card 2 docs/model_card.md
 ```
+
+## Serving the champion, and rolling back
+
+The API serves whichever registered version the `champion` alias names. When it starts it resolves the alias to a
+version number and loads that version, with the raw files the version carries, so it needs neither Kaggle nor the
+data folder. It loads in the background, so the container is alive at once:
+
+```
+curl localhost:8888/health     # 200 as soon as the process runs (liveness)
+curl localhost:8888/ready      # 503 until a model is loaded, then {"model_version": "reg_copilot/2", "app_version": "0.8.0"}
+```
+
+`/ask` answers 503 until then, and keeps retrying every 5 s if MLflow is down. Every answer returns, and stores in
+`predictions`, the registry version that gave it (`reg_copilot/2`), not the code's version.
+
+Rollback is an alias move and a restart; no image is rebuilt:
+
+```
+make champion V=1              # champion -> version 1, restart the API; /ready now says reg_copilot/1
+make champion V=2              # and back
+```
+
+`MODEL_URI=local` serves the pinned dataset without the registry, for working offline; the tests and the notebook
+call `serve("local")` directly.

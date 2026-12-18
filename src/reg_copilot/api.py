@@ -1,9 +1,12 @@
 import logging
 import os
+import threading
+import time
+from contextlib import asynccontextmanager
 from datetime import date
 
 import pandas as pd
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, HTTPException, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel
 
@@ -19,16 +22,50 @@ from reg_copilot.versions import HIGH_RISK_CORE_SECTIONS, date_for, version_in_f
 
 logger = logging.getLogger(__name__)
 
-MODEL_VERSION = os.environ.get("MODEL_VERSION", "dev")
+# S6. The code's version comes from pyproject.toml through `make build`; the model's version comes from the registry.
+APP_VERSION = os.environ.get("APP_VERSION", "dev")
+# Which model to serve: the registry alias by default, or "local" (the pinned data, no registry) for working offline.
+MODEL_URI = os.environ.get("MODEL_URI", f"models:/{config['mlflow']['model_name']}@champion")
 
-# Everything is built once, when the API starts and not on every request, so a broken setup stops 
-#   the API at once.
-provisions = load_tables().prov
-get_index()
-knowledge_graph()
-logger.info("API ready: %d provisions indexed", len(provisions))
+state = {"model": None, "model_version": None, "provisions": None}
 
-app = FastAPI(title="Regulatory obligations copilot")
+
+# Loads the model named by uri and builds everything once. A registry alias is resolved to a version first, so we
+#   know exactly what we serve; loading that version points the package at the raw files it carries.
+def serve(uri):
+    if uri == "local":
+        model, version = None, f"local/v{config['kaggle_version']}"
+    else:
+        import mlflow   # only when serving from the registry
+        mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", config["mlflow"]["tracking_uri"]))
+        name, alias = uri.removeprefix("models:/").split("@")
+        number = mlflow.MlflowClient().get_model_version_by_alias(name, alias).version
+        model, version = mlflow.pyfunc.load_model(f"models:/{name}/{number}"), f"{name}/{number}"
+    provisions = load_tables().prov
+    get_index()
+    knowledge_graph()
+    state.update(model=model, provisions=provisions, model_version=version)   # the version last: it marks ready
+    logger.info("Serving %s (from %s), app version %s: %d provisions indexed", version, uri, APP_VERSION, len(provisions))
+
+
+# Runs in the background, so /health answers at once. Keeps trying until the registry answers.
+def load_until_ready(uri, wait=5):
+    while state["model_version"] is None:
+        try:
+            serve(uri)
+        except Exception as err:
+            logger.warning("No model loaded yet, retrying in %d s: %s", wait, err)
+            time.sleep(wait)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    # Alive at once; ready only when a model is loaded. Until then /ready and /ask answer 503.
+    threading.Thread(target=load_until_ready, args=(MODEL_URI,), daemon=True).start()
+    yield
+
+
+app = FastAPI(title="Regulatory obligations copilot", lifespan=lifespan)
 
 
 class Question(BaseModel):
@@ -41,9 +78,19 @@ OBLIGATIONS_Q = """SELECT ?actor ?clauses WHERE {
   ?o a reg:Obligation ; reg:statedIn $prov ; reg:bearer ?actor ; reg:statements ?clauses }"""
 
 
+# Liveness: is the process running?
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+# Readiness: can it do useful work? Only once a model is loaded.
+@app.get("/ready")
+def ready(response: Response):
+    if state["model_version"] is None:
+        response.status_code = 503
+        return {"ready": False, "model_version": None}
+    return {"ready": True, "model_version": state["model_version"], "app_version": APP_VERSION}
 
 
 @app.get("/metrics")
@@ -57,6 +104,9 @@ def metrics():
 #   none, the top-ranked provision.
 @app.post("/ask")
 def ask_question(body: Question):
+    if state["model_version"] is None:
+        raise HTTPException(status_code=503, detail="No model loaded")
+    provisions = state["provisions"]
     with LATENCY.time():
         as_of = pd.Timestamp(body.as_of)
 
@@ -64,7 +114,7 @@ def ask_question(body: Question):
         understood = understand(body.question)
         celex = understood["celex"] or config["ai_act"]
         version = version_in_force(celex, as_of)
-        hits = provisions.iloc[retrieve(body.question, date=as_of)[: config["k"]]]
+        hits = provisions.iloc[retrieve(body.question, index=config["index"], date=as_of)[: config["k"]]]
 
         articles = [{"provision_id": r.provision_id,   "act": r.act,
                      "type": r.provision_type,         "number": r.provision_number,
@@ -88,12 +138,12 @@ def ask_question(body: Question):
 
         obligations = sparql(OBLIGATIONS_Q, prov=IRI("prov", *basis.split("|")))
 
-        logger.info("as_of=%s top=%s basis=%s", body.as_of, articles[0]["provision_id"], basis)
-        save_prediction(body.question, body.as_of, version, basis, MODEL_VERSION)
-        
+        logger.info("as_of=%s top=%s basis=%s model=%s", body.as_of, articles[0]["provision_id"], basis, state["model_version"])
+        save_prediction(body.question, body.as_of, version, basis, state["model_version"])
+
     PREDICTIONS.inc()
     INPUTS.observe(max(0, (as_of - pd.Timestamp(config["snapshot"])).days))
-    
+
     return {
         "question": body.question,
         "as_of": str(body.as_of),
@@ -102,4 +152,5 @@ def ask_question(body: Question):
         "basis": basis,
         "applies_from": applies_from,
         "obligations": [{"actor": str(r.actor).rsplit("/", 1)[-1], "clauses": int(r.clauses)} for r in obligations.itertuples()], # type: ignore
+        "model_version": state["model_version"],
     }

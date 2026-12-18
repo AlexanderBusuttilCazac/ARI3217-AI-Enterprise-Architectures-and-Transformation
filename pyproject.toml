@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reg-copilot"
-version = "0.7.0"
+version = "0.8.0"
 description = "Regulatory obligations copilot: which article applies, from when, as of which date (ARI3217, task 09)"
 requires-python = ">=3.11"
 dependencies = [
@@ -31,6 +31,7 @@ dev = [
     "ruff>=0.15",
     "pandera>=0.30",
     "hypothesis>=6.100",
+    "httpx2>=2.0",
 ]
 
 [project.scripts]

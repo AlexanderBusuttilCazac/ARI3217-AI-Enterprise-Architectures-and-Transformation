@@ -2,10 +2,15 @@ from datetime import date
 
 import pandas as pd
 
-from reg_copilot.api import Question, ask_question
+from reg_copilot.api import Question, ask_question, serve
 from reg_copilot.config import config
 from reg_copilot.evaluation import golden_set
 from reg_copilot.retrieval import get_index, retrieve
+
+
+# The API loads its model in the background when it starts; here it is loaded directly, from the pinned data.
+def setup_module():
+    serve("local")
 
 
 # Training and serving read a question the same way: /ask returns the same top provisions as the evaluation's retrieve(question),

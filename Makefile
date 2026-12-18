@@ -32,14 +32,14 @@ gate:
 # --provenance=false: one plain image, not a manifest list with an attestation. The registry reads the repository
 #   label from the manifest it is sent; on a list it cannot see the image's label and refuses CI's token.
 build:
-	docker build --provenance=false --build-arg MODEL_VERSION=$(VERSION) -t $(IMAGE):$(VERSION) -t $(IMAGE):$(VERSION)-$(GIT_SHA) $(LABELS) .
+	docker build --provenance=false --build-arg APP_VERSION=$(VERSION) -t $(IMAGE):$(VERSION) -t $(IMAGE):$(VERSION)-$(GIT_SHA) $(LABELS) .
 
 publish:
 	docker push $(IMAGE):$(VERSION)
 	docker push $(IMAGE):$(VERSION)-$(GIT_SHA)
 
 up:
-	MODEL_VERSION=$(VERSION) docker compose up -d --build
+	APP_VERSION=$(VERSION) docker compose up -d --build
 
 # Session 06: build the index and graph and record the run; register it only if it passed the gate.
 train:
