@@ -2,7 +2,7 @@ import logging
 import sys
 
 import reg_copilot.logger  # side effect: configures logging; must come before config
-import reg_copilot.seed  # side effect: seeds random and numpy (imports config)
+import reg_copilot.seed  # noqa: F401  side effect: seeds random and numpy (imports config)
 from reg_copilot.data import DATA_DIR, load_tables
 from reg_copilot.graph import knowledge_graph, shacl_report
 from reg_copilot.retrieval import get_index

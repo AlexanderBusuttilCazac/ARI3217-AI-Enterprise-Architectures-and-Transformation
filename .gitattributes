@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# The frozen holdout: git must never change its bytes, or its SHA-256 stops matching (Session 05).
+golden/*.csv -text

@@ -68,7 +68,8 @@ def trap_table() -> pd.DataFrame:
     k = config["k"]
 
     lookups = gold[gold.family.isin(["article lookup", "boilerplate lookup"])]
-    b = lambda name, fam, col: board.loc[(name, fam), col]
+    def b(name, fam, col):
+        return board.loc[(name, fam), col]
     leak = {"BM25, heading + text": score(lambda q: retrieve(q, as_of=True), lookups.assign(family="lookups")),
             "BM25, text only":      score(lambda q: retrieve(q, as_of=True, index="body"), lookups.assign(family="lookups"))}
     cellar_dates = set(dates[(dates.celex == config["ai_act"]) & (dates.source == "cellar_metadata")].date)
@@ -122,7 +123,8 @@ def ambiguous_lookups() -> pd.DataFrame:
     gold = golden_set()
     best = RETRIEVERS["… + as-of version (graph filter)"]
     lookups = gold[gold.family.isin(["article lookup", "boilerplate lookup"])]
-    number = lambda pid: pid.split("|")[-1]
+    def number(pid):
+        return pid.split("|")[-1]
 
     rows = []
     for g in lookups.itertuples():

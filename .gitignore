@@ -167,3 +167,7 @@ cython_debug/
 
 # Project data (downloaded/derived; never commit)
 data/
+
+# Session 05: never commit anything a fresh copy can rebuild
+models/
+.ruff_cache/

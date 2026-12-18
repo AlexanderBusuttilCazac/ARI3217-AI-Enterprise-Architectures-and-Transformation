@@ -11,5 +11,6 @@ A decision is never edited away: a later ADR supersedes it and says so.
 | [0004](0004-pinned-data-outside-the-image.md) | Pinned dataset version, checked by SHA-256, mounted outside the image | 02, 03 | Accepted |
 | [0005](0005-as-of-date-passed-apart.md) | The as-of date travels apart from the question | 03 | Accepted |
 | [0006](0006-log-every-answer.md) | Log every answer with its model version; what the metrics expose | 04 | Accepted |
+| [0007](0007-holdout-and-gate-metric.md) | The frozen holdout, and recall@5 at 0.95 as the gate | 05 | Accepted |
 
 ADRs 0001 to 0006 were written down on 18 Dec 2026 for decisions taken in November 2026, during Entry 1 (commit `8435169`).

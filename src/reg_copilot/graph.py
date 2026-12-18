@@ -17,10 +17,17 @@ _REG = Namespace("https://example.org/ari3217/reg#")
 _ID = Namespace("https://example.org/ari3217/id/")
 
 
-act_uri = lambda c: _ID[f"act/{c}"]
-ver_uri = lambda c, v: _ID[f"version/{c}/{v}"]
-prov_uri = lambda p: _ID["prov/" + p.replace("|", "/")]
-work_uri = lambda c, t, n: _ID[f"work/{c}/{t}/{n}"]
+def act_uri(c):
+    return _ID[f"act/{c}"]
+
+def ver_uri(c, v):
+    return _ID[f"version/{c}/{v}"]
+
+def prov_uri(p):
+    return _ID["prov/" + p.replace("|", "/")]
+
+def work_uri(c, t, n):
+    return _ID[f"work/{c}/{t}/{n}"]
 
 # Maps a provision's type (the provision_type column) to its class in the graph's vocabulary.
 _TYPE_CLASS = {"article": _REG.Article,   "recital": _REG.Recital,
@@ -41,7 +48,9 @@ def build_kg(obligations: pd.DataFrame) -> Graph:
     # the acts in the dataset that amend another act (used to flag each act as amending act or not)
     amending_in_dataset = set(amend[amend.amending_act_in_dataset].amending_celex)
 
-    g = Graph(); g.bind("reg", _REG); g.bind("id", _ID)
+    g = Graph()
+    g.bind("reg", _REG)
+    g.bind("id", _ID)
 
     for r in acts.itertuples():
         a = act_uri(r.celex)

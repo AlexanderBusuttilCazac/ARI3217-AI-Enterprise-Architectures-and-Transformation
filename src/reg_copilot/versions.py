@@ -16,9 +16,11 @@ from reg_copilot.data import load_tables
 # 	Annex III).
 HIGH_RISK_CORE_SECTIONS = {"1", "2", "3"}
 
-provision_number_to_int = lambda n: int(re.match(r"(\d+)", n).group(1)) if re.match(r"\d", n) else -1  # type: ignore
+def provision_number_to_int(n):
+    return int(re.match(r"(\d+)", n).group(1)) if re.match(r"\d", n) else -1  # type: ignore
 
-_early_2025 = lambda a: ((a["chapter"] == "III" and a["section"] == "4") or a["chapter"] in ("V", "VII", "XII") or a["num"] == "78") and a["num"] != "101"
+def _early_2025(a):
+    return ((a["chapter"] == "III" and a["section"] == "4") or a["chapter"] in ("V", "VII", "XII") or a["num"] == "78") and a["num"] != "101"
 
 _SELECT = {
     "32024R1689|3":  lambda a: a["chapter"] in ("I", "II"),

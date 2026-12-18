@@ -108,7 +108,8 @@ def amendment_questions() -> pd.DataFrame:
     aib = prov[(prov.celex == config["ai_act"]) & prov.binding]
     works = aib.sort_values("text_version").drop_duplicates(["provision_type", "provision_number"], keep="last")
     parsed = set(omnibus_points().target)
-    lab = lambda t, n: f"{'Article' if t == 'article' else 'Annex'} {n}"
+    def lab(t, n):
+        return f"{'Article' if t == 'article' else 'Annex'} {n}"
 
     return pd.DataFrame([{"family": "amendment",
                           "target": lab(r.provision_type, r.provision_number),

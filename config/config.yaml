@@ -21,7 +21,7 @@ as_of_dates:              # golden as-of dates: early, just before the Omnibus, 
   - 2026-10-13            # = snapshot
 timeline_start: 2024-08-01
 timeline_end: 2028-12-31
-classifier_split: 2023-01-01   # train on acts published before, test on acts published from this date
+classifier_split: &forward_cut 2023-01-01   # train on acts published before, test on acts published from this date
 
 # Question sampling
 n_lookup_per_act: 12      # article-lookup questions sampled per act (all "boilerplate" headings are added on top)
@@ -39,6 +39,19 @@ answer_tokens: 400
 eur_per_m_input: 2.50
 eur_per_m_output: 10.00
 questions_per_month: 2000     # assumed load: a compliance team of ~15 people
+
+# The frozen holdout (Session 05): the golden lookups on acts published from holdout_start, the card's
+#   forward cut. Cut once by `python -m reg_copilot.holdout`, never edited. If the file's SHA-256 no
+#   longer matches, the gate refuses to run (exit code 2).
+holdout_path: golden/holdout.csv
+holdout_start: *forward_cut
+holdout_sha256: b6031fa2ee02802ad20612123fefe1f1aeffe4df4d387431fb99d82f29416a33
+
+# The quality gate: which metric blocks a release, and its threshold (ADR 0007).
+#   Metrics available: recall@1, recall@5, MRR (full pipeline, on the holdout)
+gate_metric: recall@5
+gate_threshold: 0.95
+bootstrap_rounds: 1000
 
 # Plot palette
 palette:

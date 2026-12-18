@@ -8,7 +8,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel
 
 import reg_copilot.logger  # side effect: configures logging; must come before config
-import reg_copilot.seed  # side effect: seeds random and numpy (imports config)
+import reg_copilot.seed  # noqa: F401  side effect: seeds random and numpy (imports config)
 from reg_copilot.config import config
 from reg_copilot.data import load_tables
 from reg_copilot.db import save_prediction
