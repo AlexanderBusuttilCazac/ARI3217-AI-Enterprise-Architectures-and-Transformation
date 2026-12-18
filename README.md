@@ -43,8 +43,9 @@ docker compose up -d db mlflow                  # on a database volume created b
 docker compose --profile monitoring up -d       # everything
 ```
 
-A run is one build of the index and the knowledge graph, scored on the frozen holdout and recorded with its
-parameters, metrics, git commit and the SHA-256 of every raw file and of the holdout
+A run is one build of the index and the knowledge graph, scored on the frozen holdout (the forward split) and on
+the random split, with plain BM25 as the baseline on both, and recorded with its parameters, metrics (and a 95 %
+bootstrap interval for each on the holdout), git commit and the SHA-256 of every raw file and of the holdout
 ([ADR 0008](docs/decisions/0008-track-index-builds.md)):
 
 ```
@@ -85,3 +86,14 @@ make champion V=2              # and back
 
 `MODEL_URI=local` serves the pinned dataset without the registry, for working offline; the tests and the notebook
 call `serve("local")` directly.
+
+## Monitoring
+
+`make monitor` computes the monitoring plan's numbers, saves [the figure](docs/figures/drift.png) and records both as
+one run in the `reg_copilot_monitoring` experiment. It replays the notebook's Section 7 month by month, August 2024
+to December 2028: an index built before the Digital Omnibus and never refreshed answers "does it apply yet?" for
+every binding AI Act provision and tier.
+
+- Drift statistic: PSI of that index's own yes/no answer mix, against the month before. It needs no labels.
+- Metric: the share of those answers that agree with the law in force on the date.
+- Re-index signal: acts amended after the date of the text the dataset holds (the graph's competency question 4).

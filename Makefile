@@ -11,7 +11,7 @@ SOURCE ?=
 LABELS := $(if $(SOURCE),--label org.opencontainers.image.source=$(SOURCE))
 GATE_SPLIT ?= holdout
 
-.PHONY: install lint test validate gate build publish up version ci train register champion
+.PHONY: install lint test validate gate build publish up version ci train register champion monitor
 
 install:
 	python3 -m pip install -r requirements.txt
@@ -52,6 +52,10 @@ register: train
 champion:
 	reg-registry alias champion $(V)
 	docker compose restart api
+
+# The monitoring plan's numbers: the drift statistic and the metric per month, the figure, one MLflow run.
+monitor:
+	reg-monitor
 
 version:
 	@echo $(VERSION)

@@ -1,6 +1,7 @@
-# S6. Builds the index and the knowledge graph, scores the build on the frozen holdout, and records the run in
-#   MLflow: parameters, metrics, the git commit and the fingerprints of the data and the holdout. The model is
-#   given, so "training" is the index-and-graph build; a run changes only its inputs (dataset version, index).
+# S6. Builds the index and the knowledge graph, scores the build on the frozen holdout (the forward split) and on
+#   the random split, with plain BM25 as the baseline on both, and records the run in MLflow: parameters,
+#   metrics, the git commit and the fingerprints of the data and the holdout. The model is given, so "training"
+#   is the index-and-graph build; a run changes only its inputs (dataset version, index).
 
 import argparse
 import contextlib
@@ -18,9 +19,9 @@ import reg_copilot.logger  # noqa: F401  side effect: configures logging
 from reg_copilot.bundle import Copilot, write_build
 from reg_copilot.config import config
 from reg_copilot.data import load_tables, use_version
-from reg_copilot.gate import interval, per_question
+from reg_copilot.gate import METRICS, interval, per_question
 from reg_copilot.graph import knowledge_graph, shacl_report
-from reg_copilot.holdout import load_holdout, sha256
+from reg_copilot.holdout import load_holdout, random_split, sha256
 from reg_copilot.retrieval import get_index, retrieve
 
 logger = logging.getLogger(__name__)
@@ -28,9 +29,9 @@ logger = logging.getLogger(__name__)
 LAST_RUN = "models/last_run_id"
 
 
-# MLflow metric names cannot hold "@": recall@5 is logged as recall_at_5.
-def metric_key(name):
-    return "holdout_" + name.replace("@", "_at_")
+# MLflow metric names cannot hold "@": recall@5 on the holdout is logged as holdout_recall_at_5.
+def metric_key(name, split="holdout"):
+    return f"{split}_" + name.replace("@", "_at_")
 
 
 def git(*args):
@@ -75,13 +76,18 @@ def main(argv=None):
             build_seconds = time.perf_counter() - start
 
             holdout_sha = sha256(config["holdout_path"])
-            rows = per_question(lambda q: retrieve(q, index=args.index), load_holdout(config["holdout_path"]))
-            metrics = rows.mean()
-            low, high = interval(rows[config["gate_metric"]])
-            passed = bool(conforms and holdout_sha == config["holdout_sha256"]
-                          and metrics[config["gate_metric"]] >= config["gate_threshold"])
+            splits = {"holdout": load_holdout(config["holdout_path"]), "random": random_split()}
+            # The full pipeline and plain BM25 on the same index, on both splits (the gate scores the holdout only).
+            scored = {split: per_question(lambda q: retrieve(q, index=args.index), questions)
+                      for split, questions in splits.items()}
+            baseline = {split: per_question(lambda q: retrieve(q, act=False, binding=False, routing=False,
+                                                               as_of=False, index=args.index), questions)
+                        for split, questions in splits.items()}
+            gate_value = scored["holdout"][config["gate_metric"]].mean()
+            low, high = interval(scored["holdout"][config["gate_metric"]])
+            passed = bool(conforms and holdout_sha == config["holdout_sha256"] and gate_value >= config["gate_threshold"])
             logger.info("%s %.3f on the holdout (%.3f to %.3f), gate %s", config["gate_metric"],
-                        metrics[config["gate_metric"]], low, high, "passed" if passed else "failed")
+                        gate_value, low, high, "passed" if passed else "failed")
             if run is None:
                 return 0
 
@@ -92,14 +98,20 @@ def main(argv=None):
                 "index":          args.index,
                 "k":              config["k"],
                 "holdout_start":  config["holdout_start"],
+                "holdout_size":   len(splits["holdout"]),
+                "random_size":    len(splits["random"]),
                 "provisions":     len(tables.prov),
                 "acts":           len(tables.acts),
                 "triples":        len(graph),
             })
-            mlflow.log_metrics({**{metric_key(name): value for name, value in metrics.items()},
-                                metric_key(config["gate_metric"]) + "_low":  low,
-                                metric_key(config["gate_metric"]) + "_high": high,
-                                "build_seconds": build_seconds})
+            metrics = {"build_seconds": build_seconds}
+            for split in splits:
+                for name in METRICS:
+                    metrics[metric_key(name, split)] = scored[split][name].mean()
+                    metrics["baseline_" + metric_key(name, split)] = baseline[split][name].mean()
+            for name in METRICS:    # 95 % bootstrap interval of each metric on the holdout
+                metrics[metric_key(name) + "_low"], metrics[metric_key(name) + "_high"] = interval(scored["holdout"][name])
+            mlflow.log_metrics(metrics)
             commit, dirty = git_state()
             mlflow.set_tags({
                 "git_commit":     commit,

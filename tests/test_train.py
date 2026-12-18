@@ -10,6 +10,7 @@ from reg_copilot.train import git_state, metric_key
 def test_metric_key():
     assert metric_key("recall@5") == "holdout_recall_at_5"
     assert metric_key("MRR") == "holdout_MRR"
+    assert metric_key("recall@1", "random") == "random_recall_at_1"
 
 
 def test_git_state():

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reg-copilot"
-version = "0.8.0"
+version = "0.9.0"
 description = "Regulatory obligations copilot: which article applies, from when, as of which date (ARI3217, task 09)"
 requires-python = ">=3.11"
 dependencies = [
@@ -32,6 +32,7 @@ dev = [
     "pandera>=0.30",
     "hypothesis>=6.100",
     "httpx2>=2.0",
+    "matplotlib>=3.8",
 ]
 
 [project.scripts]
@@ -40,6 +41,7 @@ reg-validate = "reg_copilot.validate:main"
 reg-gate = "reg_copilot.gate:main"
 reg-train = "reg_copilot.train:main"
 reg-registry = "reg_copilot.registry:main"
+reg-monitor = "reg_copilot.monitoring:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
