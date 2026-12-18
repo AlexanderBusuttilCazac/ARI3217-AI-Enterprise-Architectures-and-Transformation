@@ -20,6 +20,8 @@ from reg_copilot.train import LAST_RUN, metric_key
 
 logger = logging.getLogger(__name__)
 
+CARD_LIMIT = 5000   # MLflow keeps at most 5,000 characters in a version's description, and the card lives there
+
 
 # Registers one run: the one named, or the last one reg-train recorded on this machine.
 def register(client, run_id=None):
@@ -64,7 +66,11 @@ def main(argv=None):
         client.set_registered_model_alias(name, args.name, args.version)
         logger.info("%s@%s -> version %s", name, args.name, args.version)
     elif args.command == "card":
-        client.update_model_version(name, args.version, description=Path(args.path).read_text())
+        card = Path(args.path).read_text()
+        if len(card) > CARD_LIMIT:
+            logger.error("%s has %d characters; a version's description holds at most %d", args.path, len(card), CARD_LIMIT)
+            return 1
+        client.update_model_version(name, args.version, description=card)
         logger.info("Model card attached to %s version %s", name, args.version)
     elif args.command == "show":
         if not client.search_registered_models(filter_string=f"name='{name}'"):
