@@ -1,6 +1,7 @@
 # 0008 · Track every index-and-graph build; a registered version carries its corpus
 
-- **Status:** Accepted. Extends the list of differences from the notebook in ADR 0003.
+- **Status:** Accepted. Extends the list of differences from the notebook in ADR 0003. Amended 18 Dec 2026 (commit
+  `0f2bfab`): runs also record the random split and the BM25 baseline.
 - **Date:** 18 Dec 2026
 - **Decided by:** project owner
 
@@ -17,9 +18,11 @@ track: "MLflow runs per index-and-graph build … index-plus-graph bundle with c
   score the build on the frozen holdout with the gate's metric. A run changes inputs only, never the model:
   - `--kaggle-version`: a dataset version listed in `config.yaml` (2, pinned; 3, the 11 Nov 2026 refresh);
   - `--index`: the notebook's own switch, `hd` (heading + text) or `body` (text only, Trap 3's honest variant).
-- **Recorded:** parameters (seed, dataset version, snapshot, index, k, holdout start, provisions, acts, triples),
-  metrics (holdout recall@1, recall@5, MRR, the gate metric's bootstrap interval, build seconds), tags (git commit,
-  uncommitted changes, SHA-256 of each raw file and of the holdout, SHACL result, gate metric, threshold, result).
+- **Recorded:** parameters (seed, dataset version, snapshot, index, k, holdout start, split sizes, provisions, acts,
+  triples), metrics (recall@1, recall@5 and MRR of the pipeline and of plain BM25 on the same index, on the holdout
+  and on the random split; a bootstrap interval for each pipeline metric on the holdout; build seconds), tags (git
+  commit, uncommitted changes, SHA-256 of each raw file and of the holdout, SHACL result, gate metric, threshold,
+  result).
 - **The logged model** is an MLflow `pyfunc` (`reg_copilot.bundle.Copilot`) that carries the four raw files it was
   built from (1.8 MB) and the settings that rebuild it. Loading it points the package at those files.
 - **Registered** under `reg_copilot` only if the gate passed and the code was committed (`reg-registry register`).

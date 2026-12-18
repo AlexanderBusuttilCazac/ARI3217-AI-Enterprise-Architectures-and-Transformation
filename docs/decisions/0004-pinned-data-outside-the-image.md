@@ -1,6 +1,7 @@
 # 0004 · Pinned dataset version, checked by SHA-256, mounted outside the image
 
-- **Status:** Accepted
+- **Status:** Accepted. Partly superseded by ADR 0009 (18 Dec 2026): the API no longer mounts the data folder; it
+  reads the raw files the registered version carries. The pinned version and the SHA-256 check stand.
 - **Date:** November 2026 (recorded 18 Dec 2026), commit `8435169`
 - **Decided by:** project owner
 

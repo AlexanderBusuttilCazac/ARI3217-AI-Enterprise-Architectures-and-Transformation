@@ -75,7 +75,7 @@ mlflow:
 
 # Monitoring (Entry 2, task 5): reg-monitor
 monitoring:
-  psi_alert: 0.25          # the usual "significant shift" level for PSI
+  psi_alert: 0.25          # the usual "significant shift" level for PSI; ADR 0010 checks it against the backtest
   smoothing: 0.5           # half an answer added to each bin, so an empty bin does not make PSI infinite
   figure: docs/figures/drift.png
 

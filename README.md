@@ -60,7 +60,7 @@ it passed the gate, and its code was committed. A failed run stays on record but
 ```
 reg-registry show                  # versions, their gate metric, dataset version, index and aliases
 reg-registry alias champion 2      # point the champion alias at version 2
-reg-registry card 2 docs/model_card.md
+reg-registry card 4 docs/model_card.md
 ```
 
 ## Serving the champion, and rolling back
@@ -77,7 +77,8 @@ curl localhost:8888/ready      # 503 until a model is loaded, then {"model_versi
 `/ask` answers 503 until then, and keeps retrying every 5 s if MLflow is down. Every answer returns, and stores in
 `predictions`, the registry version that gave it (`reg_copilot/2`), not the code's version.
 
-Rollback is an alias move and a restart; no image is rebuilt:
+Rollback is an alias move and a restart; no image is rebuilt. Who may move the alias is in
+[ADR 0009](docs/decisions/0009-serve-the-champion.md), and the steps are in the [model card](docs/model_card.md):
 
 ```
 make champion V=1              # champion -> version 1, restart the API; /ready now says reg_copilot/1
@@ -97,3 +98,5 @@ every binding AI Act provision and tier.
 - Drift statistic: PSI of that index's own yes/no answer mix, against the month before. It needs no labels.
 - Metric: the share of those answers that agree with the law in force on the date.
 - Re-index signal: acts amended after the date of the text the dataset holds (the graph's competency question 4).
+
+The alert threshold and the re-index trigger are in [ADR 0010](docs/decisions/0010-monitoring-and-re-index-trigger.md).
