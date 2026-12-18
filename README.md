@@ -31,3 +31,33 @@ On a push to `main`, and only if every check passed, the image that was just bui
 
 To release a new version, change `version` in `pyproject.toml` and push to `main`: the image tag and the
 `MODEL_VERSION` that `/ask` logs with every answer follow it.
+
+## Tracking and the registry (MLflow)
+
+MLflow runs as one more compose service, with its records in a second Postgres database (`mlflow`) and its files in
+a volume. Open it at http://localhost:5000. Prometheus and Grafana start only with `--profile monitoring`.
+
+```
+docker compose up -d db mlflow                  # on a database volume created before Session 06, first run once:
+                                                #   docker compose exec db createdb -U copilot mlflow
+docker compose --profile monitoring up -d       # everything
+```
+
+A run is one build of the index and the knowledge graph, scored on the frozen holdout and recorded with its
+parameters, metrics, git commit and the SHA-256 of every raw file and of the holdout
+([ADR 0008](docs/decisions/0008-track-index-builds.md)):
+
+```
+reg-train                          # dataset version 2, heading + text index (config.yaml)
+reg-train --index body             # the text-only index (Trap 3)
+reg-train --kaggle-version 3       # the 11 Nov 2026 refresh
+```
+
+`make register` builds, records and registers that same run as a new version of `reg_copilot`, on two conditions:
+it passed the gate, and its code was committed. A failed run stays on record but is never registered.
+
+```
+reg-registry show                  # versions, their gate metric, dataset version, index and aliases
+reg-registry alias champion 2      # point the champion alias at version 2
+reg-registry card 2 docs/model_card.md
+```

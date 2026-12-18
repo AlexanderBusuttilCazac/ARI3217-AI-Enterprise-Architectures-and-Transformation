@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reg-copilot"
-version = "0.6.0"
+version = "0.7.0"
 description = "Regulatory obligations copilot: which article applies, from when, as of which date (ARI3217, task 09)"
 requires-python = ">=3.11"
 dependencies = [
@@ -22,6 +22,7 @@ dependencies = [
     "fastapi",
     "uvicorn",
     "psycopg[binary]",
+    "mlflow-skinny==3.17.2",
 ]
 
 [project.optional-dependencies]
@@ -36,6 +37,8 @@ dev = [
 regulation-copilot = "reg_copilot.main:main"
 reg-validate = "reg_copilot.validate:main"
 reg-gate = "reg_copilot.gate:main"
+reg-train = "reg_copilot.train:main"
+reg-registry = "reg_copilot.registry:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

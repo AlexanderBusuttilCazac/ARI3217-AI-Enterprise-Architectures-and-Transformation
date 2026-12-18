@@ -20,29 +20,48 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-# Finds a raw data file: the copy in RAW if there is one, otherwise the pinned Kaggle version.
+# Finds a raw data file: the copy in RAW if it is the pinned version, otherwise the pinned Kaggle version.
 # Either way it refuses the file if its SHA-256 differs from the one recorded in config.yaml.
 def get_raw(filename: str) -> Path:
+    expected = config["data_sha256"][filename]
     local = RAW / filename
-    if local.exists():
+    if local.exists() and _sha256(local) == expected:
         logger.debug("Using local file %s", local)
-        path = local
+        return local
+
+    if local.exists():
+        logger.warning("%s is not version %s of the dataset, fetching that version from Kaggle", local, config["kaggle_version"])
     else:
         logger.warning("%s not found in %s, fetching version %s from Kaggle", filename, RAW, config["kaggle_version"])
-        import kagglehub
-        path = Path(kagglehub.dataset_download(f"{config['kaggle_handle']}/versions/{config['kaggle_version']}", path=filename))
-
-    expected = config["data_sha256"][filename]
+    import kagglehub
+    path = Path(kagglehub.dataset_download(f"{config['kaggle_handle']}/versions/{config['kaggle_version']}", path=filename))
     actual = _sha256(path)
     if actual != expected:
         raise ValueError(f"{path} does not match the SHA-256 recorded in config.yaml (expected {expected[:12]}..., got {actual[:12]}...): the dataset has changed")
     return path
 
 
+# S6. Switches to a later dataset version listed under `refreshes` in config.yaml: its version, retrieval date and
+#   fingerprints replace the pinned ones. Call it before anything is loaded (every table is cached once).
+def use_version(version: int):
+    if version == config["kaggle_version"]:
+        return
+    refresh = config["refreshes"][version]
+    config.update(kaggle_version=version, snapshot=refresh["snapshot"], data_sha256=refresh["data_sha256"])
+    logger.info("Using dataset version %s (snapshot %s)", version, refresh["snapshot"])
+
+
+# S6. Reads the raw files from another folder: the copy a registered model version carries.
+def use_raw_dir(path):
+    global RAW
+    RAW = Path(path)
+
+
 # EU provisions with their act's metadata, cleaned once and cached as parquet (the US tables
-#   are not used here). Additionally creates the `processed` folder only when needed.
+#   are not used here). Additionally creates the `processed` folder only when needed. The cache is named
+#   by the raw file's fingerprint, so another dataset version never reads a stale cache.
 def load_corpus() -> pd.DataFrame:
-    cache = PROCESSED / "09_eu_provisions.parquet"
+    cache = PROCESSED / f"09_eu_provisions_{config['data_sha256']['eu_provisions.parquet'][:12]}.parquet"
     if cache.exists():
         logger.info("Loaded the corpus from the cache %s", cache)
         return pd.read_parquet(cache)

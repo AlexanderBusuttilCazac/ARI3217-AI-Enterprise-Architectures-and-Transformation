@@ -27,6 +27,7 @@ classifier_split: &forward_cut 2023-01-01   # train on acts published before, te
 n_lookup_per_act: 12      # article-lookup questions sampled per act (all "boilerplate" headings are added on top)
 n_date_per_rule: 4        # as-of questions per application rule and as-of date
 k: 5                      # retrieval depth reported
+index: hd                 # what BM25 indexes: "hd" heading + text (the notebook's), or "body" text only (Trap 3); reg-train --index overrides it
 
 # Chunking / context
 context_budget_tokens: 4000   # assumption: context the generation step may receive per answer (Stretch S1); vary it in task C3
@@ -52,6 +53,24 @@ holdout_sha256: b6031fa2ee02802ad20612123fefe1f1aeffe4df4d387431fb99d82f29416a33
 gate_metric: recall@5
 gate_threshold: 0.95
 bootstrap_rounds: 1000
+
+# Later dataset versions a run may use instead (`reg-train --kaggle-version 3`, Session 06): each with its
+#   retrieval date (the knowledge base's "today") and the SHA-256 of each raw file. Version 3, the 11 Nov 2026
+#   refresh, differs from version 2 only in eu_acts.parquet, whose retrieved_date moved.
+refreshes:
+  3:
+    snapshot: 2026-11-11
+    data_sha256:
+      eu_provisions.parquet: 0bd0aa49345fdccca4ef5a0aae0e20a42ed6073c57863ba76c18214ccd0371a2
+      eu_acts.parquet: cc8fc533a67bd9f716bb159776367f15abd2f1c580f7bc4a9eb9cca7492ca92e
+      eu_act_dates.parquet: f051264217cc0dead84955cbcba7abddca2ed08fa0b39069fd58f1bef5ad5222
+      eu_amendments.parquet: 45a8a7925845ec391aba954c0583987bdb003b41439255dff27941347414d08a
+
+# MLflow (Session 06). MLFLOW_TRACKING_URI in .env overrides tracking_uri.
+mlflow:
+  tracking_uri: http://localhost:5000
+  experiment: reg_copilot
+  model_name: reg_copilot
 
 # Plot palette
 palette:

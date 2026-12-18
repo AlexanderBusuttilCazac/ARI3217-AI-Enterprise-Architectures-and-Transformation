@@ -8,3 +8,6 @@ CREATE TABLE predictions (
     basis TEXT NOT NULL,
     model_version TEXT NOT NULL
 );
+
+-- The MLflow server's records (Session 06).
+CREATE DATABASE mlflow;

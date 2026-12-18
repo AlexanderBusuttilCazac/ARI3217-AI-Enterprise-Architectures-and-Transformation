@@ -11,7 +11,7 @@ SOURCE ?=
 LABELS := $(if $(SOURCE),--label org.opencontainers.image.source=$(SOURCE))
 GATE_SPLIT ?= holdout
 
-.PHONY: install lint test validate gate build publish up version ci
+.PHONY: install lint test validate gate build publish up version ci train register champion
 
 install:
 	python3 -m pip install -r requirements.txt
@@ -40,6 +40,18 @@ publish:
 
 up:
 	MODEL_VERSION=$(VERSION) docker compose up -d --build
+
+# Session 06: build the index and graph and record the run; register it only if it passed the gate.
+train:
+	reg-train
+
+register: train
+	reg-registry register
+
+# Rollback, or promotion: point the champion alias at version V, then restart the API so it loads it.
+champion:
+	reg-registry alias champion $(V)
+	docker compose restart api
 
 version:
 	@echo $(VERSION)
