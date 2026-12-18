@@ -2,6 +2,10 @@
 
 Which article of an EU digital act applies, from when, as of which date. Not legal advice.
 
+**In short:** on 82 test questions the right article was among the five shown for 81, and first for 66. Use it to find
+provisions and their dates; a person checks the cited text before acting. Do not rely on its Cyber Resilience Act
+answers until the dataset holds the amended text.
+
 - **Version:** `models:/reg_copilot/4` (`champion`), run `ac6616bae7d64df9a6f64a9d4a239f0b`, commit `0f2bfab`.
   Rollback target: version 3 (`challenger`).
 - **Owner:** the project owner; only they promote a version (ADR 0009). Card of 18 Dec 2026; peer review pending.
