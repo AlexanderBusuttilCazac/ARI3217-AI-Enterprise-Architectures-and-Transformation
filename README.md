@@ -19,3 +19,15 @@ first; with no data folder, the pinned Kaggle version is downloaded and checked 
 
 `make gate GATE_SPLIT=random` scores a random sample of every lookup instead, for comparison with the frozen holdout.
 The holdout, the metric and the threshold are recorded in [ADR 0007](docs/decisions/0007-holdout-and-gate-metric.md).
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs `make ci` on every push and pull request, on a fresh GitHub machine that has only
+the repository: it installs the pinned requirements, copies `env.example` to `.env`, and downloads the pinned dataset.
+The `main` branch requires the `ci` check to pass before a pull request can be merged.
+
+On a push to `main`, and only if every check passed, the image that was just built and checked is published to
+`ghcr.io/alexanderbusuttilcazac/regulation-copilot`, tagged with the version and with `<version>-<commit>`.
+
+To release a new version, change `version` in `pyproject.toml` and push to `main`: the image tag and the
+`MODEL_VERSION` that `/ask` logs with every answer follow it.

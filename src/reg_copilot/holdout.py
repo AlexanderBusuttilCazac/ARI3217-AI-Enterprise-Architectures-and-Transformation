@@ -42,10 +42,13 @@ def random_split() -> pd.DataFrame:
     return lookups().sample(n=len(forward_split()), random_state=config["seed"])
 
 
-# Reads a frozen holdout back into the golden set's shape ("relevant" as a set of provision ids).
-def load_holdout(path) -> pd.DataFrame:
-    df = pd.read_csv(path, dtype=str, keep_default_na=False)
+# Holdout rows in the golden set's shape: "relevant" as a set of provision ids, not a ";"-joined string.
+def as_sets(df) -> pd.DataFrame:
     return df.assign(relevant=df.relevant.str.split(";").map(set))
+
+
+def load_holdout(path) -> pd.DataFrame:
+    return as_sets(pd.read_csv(path, dtype=str, keep_default_na=False))
 
 
 # Cuts the holdout once and prints its SHA-256 for config.yaml. Refuses to overwrite: a holdout is

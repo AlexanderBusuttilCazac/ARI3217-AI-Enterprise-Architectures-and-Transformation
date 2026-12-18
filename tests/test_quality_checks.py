@@ -6,7 +6,7 @@ from reg_copilot.config import config
 from reg_copilot.data import get_raw, load_tables
 from reg_copilot.evaluation import golden_set, score
 from reg_copilot.gate import PIPELINE, main as gate, per_question
-from reg_copilot.holdout import forward_split, load_holdout, random_split
+from reg_copilot.holdout import as_sets, forward_split, load_holdout, random_split
 from reg_copilot.retrieval import RETRIEVERS
 from reg_copilot.validate import HOLDOUT, SCHEMAS, check_split, validate_table
 
@@ -41,14 +41,27 @@ def test_bad_act_date():
         validate_table(df, SCHEMAS["eu_acts.parquet"])
 
 
-def test_holdout_valid():
-    df = pd.read_csv(config["holdout_path"], dtype=str, keep_default_na=False)
-    assert len(validate_table(df, HOLDOUT)) == 82
+# The real holdout is checked by make validate and make gate, not here: a broken holdout must stop the pipeline at
+#   validation or at the gate, where its owner looks. These tests check the checkers, on rows written for them.
+GOOD = {"question": ["Which article of the AI Act deals with definitions?"],
+        "family":   ["article lookup"],
+        "celex":    ["32024R1689"],
+        "answer":   ["Article 3"],
+        "relevant": ["32024R1689|as_published|article|3;32024R1689|consolidated|article|3"]}
 
 
-def test_split_holds():
+def test_good_holdout_row():
+    df = pd.DataFrame(GOOD)
+    assert len(validate_table(df, HOLDOUT)) == 1
     t = load_tables()
-    assert check_split(load_holdout(config["holdout_path"]), t.prov, t.acts, config["holdout_start"]) == []
+    assert check_split(as_sets(df), t.prov, t.acts, config["holdout_start"]) == []
+
+
+def test_bad_holdout_row():
+    df = pd.DataFrame(GOOD).assign(family="lookup", answer="Art. 3")
+    with pytest.raises(pa.errors.SchemaErrors) as err:
+        validate_table(df, HOLDOUT)
+    assert set(err.value.failure_cases.column) == {"family", "answer"}
 
 
 # A question on the GDPR (2016) is earlier than the holdout's window; a cited id the data does not hold is reported.
@@ -76,10 +89,6 @@ def test_per_question_matches_score():
     lookups = gold[gold.family.isin(["article lookup", "boilerplate lookup"])]
     rows = per_question(RETRIEVERS[PIPELINE], lookups).assign(family=lookups.family.values)
     assert rows.groupby("family").mean().equals(score(RETRIEVERS[PIPELINE], lookups)[rows.columns.drop("family")].astype(float))
-
-
-def test_gate_passes():
-    assert gate([]) == 0
 
 
 def test_gate_changed_holdout(tmp_path):
