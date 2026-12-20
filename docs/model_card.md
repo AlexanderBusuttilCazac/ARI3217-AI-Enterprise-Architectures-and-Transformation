@@ -9,7 +9,7 @@ before acting. Do not rely on its Cyber Resilience Act answers until the dataset
 
 - **Version:** `models:/reg_copilot/4` (`champion`), run `ac6616bae7d64df9a6f64a9d4a239f0b`, commit `0f2bfab`.
   Rollback target: version 3 (`challenger`).
-- **Owner:** the project owner; only they promote a version (ADR 0009). Card of 18 Dec 2026; peer review pending.
+- **Owner:** the project owner; only they promote a version (ADR 0009). Card of 20 Dec 2026, revised after peer review.
 
 ## Intended use
 
