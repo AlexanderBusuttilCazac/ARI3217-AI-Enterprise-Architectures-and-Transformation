@@ -74,4 +74,14 @@ Dec 2028.
 
 ## Model card
 
-`docs/model_card.md`, to be attached to version 4. Change after the peer review: pending.
+- **Registered version:** http://localhost:5000/#/models/reg_copilot/versions/4. `reg-registry card 4
+  docs/model_card.md` attached the card at commit `6d9611f` on 20 Dec 2026.
+- **Peer review:** yes for all three readers, but the manager was served worst. The summary gave 81 of 82 in the top
+  five; the caveat that the questions are worded like headings (text alone: recall@5 0.756) sat only in Limitations.
+- **Change after the review (commit `5d2594b`):** one sentence in "In short": the questions are worded like article
+  headings and cover 5 of the 12 acts, and recall@5 on the text alone is 0.756, below the 0.95 gate.
+- **Raised, not changed:** the 12 acts are not listed in one place; the card does not say whether the random split
+  spans all 12; the CRA warning is not under "Not for"; the rollback section says neither when to roll back nor how
+  version 3 differs from version 4.
+- **CI on the card commits:** https://github.com/AlexanderBusuttilCazac/ARI3217-AI-Enterprise-Architectures-and-Transformation/actions/runs/50668184378
+  (`6d9611f`, passed).

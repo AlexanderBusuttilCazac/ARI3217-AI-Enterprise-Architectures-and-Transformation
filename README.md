@@ -1,5 +1,18 @@
 # ARI3217-AI Enterprise Architectures and Transformation
 
+Task 09, a regulatory obligations copilot: which article of an EU digital act applies, from when, as of which date.
+**Not legal advice.** It finds provisions and their dates; a person checks the cited text before acting.
+
+## Data
+
+- **Dataset:** sadiqguru, [*EU AI Act, related EU digital acts and US Federal Register AI
+  documents*](https://www.kaggle.com/datasets/sadiqguru/ai-regulation-eu-us) (Kaggle), licensed under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The EU texts are reusable under Commission Decision
+  2011/833/EU.
+- **Snapshot:** Kaggle version 2, retrieved 13 Oct 2026, by default (`kaggle_version` and `snapshot` in
+  `config/config.yaml`). The champion, version 4, is built from version 3, the 11 Nov 2026 refresh.
+- The raw files are downloaded at run time and not committed; `golden/holdout.csv` is derived from them.
+
 ## The pipeline
 
 One command runs every check, in order, and stops at the first failure: `make ci`. Copy `env.example` to `.env`
